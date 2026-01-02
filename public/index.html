@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impact Coupons Csv File Maker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Impact Coupons Csv File Maker</h1>
+            <p>Merge winner, prizes, and coupons files into a single output file</p>
+        </header>
+
+        <main>
+            <form id="mergeForm">
+                <div class="file-upload-section">
+                    <div class="file-upload-box">
+                        <label for="winnerFile" class="file-label">
+                            <span class="file-icon">🏆</span>
+                            <span class="file-title">Winner File(s)</span>
+                            <span class="file-subtitle">Select one or more winner CSV files</span>
+                        </label>
+                        <input type="file" id="winnerFile" name="winner" accept=".csv,.xlsx,.xls" multiple required>
+                        <div class="file-name" id="winnerFileName">No files selected</div>
+                    </div>
+
+                    <div class="file-upload-box">
+                        <label for="prizesFile" class="file-label">
+                            <span class="file-icon">🎁</span>
+                            <span class="file-title">Prizes File(s)</span>
+                            <span class="file-subtitle">Select one or more prizes CSV files</span>
+                        </label>
+                        <input type="file" id="prizesFile" name="prizes" accept=".csv,.xlsx,.xls" multiple required>
+                        <div class="file-name" id="prizesFileName">No files selected</div>
+                    </div>
+
+                    <div class="file-upload-box">
+                        <label for="couponsFile" class="file-label">
+                            <span class="file-icon">🎫</span>
+                            <span class="file-title">Coupons File(s)</span>
+                            <span class="file-subtitle">Select one or more coupons CSV files</span>
+                        </label>
+                        <input type="file" id="couponsFile" name="coupons" accept=".csv,.xlsx,.xls" multiple required>
+                        <div class="file-name" id="couponsFileName">No files selected</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="merge-button" id="mergeButton">
+                    <span class="button-text">Merge Files</span>
+                    <span class="button-loader" id="buttonLoader" style="display: none;">⏳ Processing...</span>
+                </button>
+            </form>
+
+            <div id="results" class="results-section" style="display: none;">
+                <div class="results-box">
+                    <h2>✅ Merge Successful!</h2>
+                    
+                    <!-- Overall Statistics -->
+                    <div class="stats-summary">
+                        <h3>Overall Summary</h3>
+                        <div class="stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Winner Files Processed:</span>
+                                <span class="stat-value" id="winnerFilesCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Prize Files Processed:</span>
+                                <span class="stat-value" id="prizesFilesCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Coupon Files Processed:</span>
+                                <span class="stat-value" id="couponsFilesCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Total Winners Processed:</span>
+                                <span class="stat-value" id="totalWinnersProcessed">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Winners with Coupons:</span>
+                                <span class="stat-value" id="totalWinners">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Skipped (Badge/T-shirt):</span>
+                                <span class="stat-value" id="skippedWinners">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Coupons Assigned:</span>
+                                <span class="stat-value" id="couponsAssigned">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Coupons Not Found:</span>
+                                <span class="stat-value" id="couponsNotFound">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Event-wise Statistics -->
+                    <div class="event-stats-section">
+                        <h3>Statistics by Event ID</h3>
+                        <div id="eventStatsContainer"></div>
+                    </div>
+                    
+                    <a href="#" id="downloadLink" class="download-button">📥 Download Merged File</a>
+                </div>
+            </div>
+
+            <div id="error" class="error-section" style="display: none;">
+                <div class="error-box">
+                    <h2>❌ Error</h2>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
