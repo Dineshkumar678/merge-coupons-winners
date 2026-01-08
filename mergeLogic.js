@@ -133,11 +133,16 @@ function writeCSV(data, outputPath) {
 }
 
 // Main merge function
-function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
+// bonusConfig: Object mapping event_id to bonus behavior
+//   - 'highest_rank': bonus = true for highest rank number, false for others
+//   - 'none': bonus = false for all winners in this event
+//   Example: { '123': 'highest_rank', '456': 'none' }
+function mergeExcelFiles(winnerContent, prizesContent, couponsContent, bonusConfig = {}) {
   console.log('🔵 mergeExcelFiles called');
   console.log(`   Winner content length: ${winnerContent ? winnerContent.length : 0}`);
   console.log(`   Prizes content length: ${prizesContent ? prizesContent.length : 0}`);
   console.log(`   Coupons content length: ${couponsContent ? couponsContent.length : 0}`);
+  console.log(`   Bonus config:`, bonusConfig);
   
   // Parse all files
   const winners = parseCSV(winnerContent);
@@ -161,7 +166,8 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
   
   // Create prize lookup map: prize_id -> {prize_amount, prize_rank, event_id}
   const prizeMap = {};
-  let highestRank = 0;
+  // Track highest rank per event
+  const eventHighestRank = {};
   
   prizes.forEach(prize => {
     const prizeId = String(prize['id'] || prize['Id'] || prize['ID']).trim(); // Convert to string for consistent lookup
@@ -171,10 +177,11 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
     
     // Check if prize value is "Badge" or "T-shirt" (case-insensitive)
     const prizeValueLower = prizeValue.toLowerCase();
-    const isBadgeOrTshirt = prizeValueLower === 'badge' || 
-                            prizeValueLower === 't-shirt' || 
-                            prizeValueLower === 'tshirt' ||
-                            prizeValueLower === 't shirt';
+    const isBadge = prizeValueLower === 'badge';
+    const isTshirt = prizeValueLower === 't-shirt' || 
+                     prizeValueLower === 'tshirt' ||
+                     prizeValueLower === 't shirt';
+    const isBadgeOrTshirt = isBadge || isTshirt;
     
     // Only store prizes with numeric amounts (not Badge/T-shirt)
     if (!isBadgeOrTshirt && !isNaN(prizeValue) && !isNaN(parseInt(prizeValue))) {
@@ -183,11 +190,13 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
         amount: prizeAmount,
         rank: prizeRank,
         eventId: eventId,
-        isValid: true
+        isValid: true,
+        isBadge: false
       };
       
-      if (prizeRank > highestRank) {
-        highestRank = prizeRank;
+      // Track highest rank per event
+      if (!eventHighestRank[eventId] || prizeRank > eventHighestRank[eventId]) {
+        eventHighestRank[eventId] = prizeRank;
       }
     } else {
       // Mark as invalid (Badge/T-shirt) - will skip winners with this prize_id
@@ -195,7 +204,8 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
         amount: null,
         rank: prizeRank,
         eventId: eventId,
-        isValid: false
+        isValid: false,
+        isBadge: isBadge // Track if it's a badge specifically
       };
     }
   });
@@ -223,6 +233,7 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
   
   // Process each winner
   const outputData = [];
+  const badgeWinners = []; // Track badge winners separately
   const errors = [];
   let skippedCount = 0;
   let skippedNoPrizeInfo = 0;
@@ -280,6 +291,15 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
       if (index < 5) { // Log first 5 for debugging
         console.log(`⚠️ Winner ${index + 1}: prize_id ${prizeIdStr} has Badge/T-shirt value`);
       }
+      // Track badge winners separately (not T-shirts)
+      if (prizeInfo.isBadge) {
+        badgeWinners.push({
+          user_id: userId,
+          event_id: eventId,
+          created_at: createdAt,
+          prize_id: prizeId
+        });
+      }
       // Prize has Badge/T-shirt as value - skip coupon assignment
       return;
     }
@@ -287,8 +307,25 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
     const prizeAmount = prizeInfo.amount;
     const prizeRank = prizeInfo.rank;
     
-    // Determine is_bonus: true if rank is the highest number (lowest rank)
-    const isBonus = (prizeRank === highestRank);
+    // Determine is_bonus based on event configuration
+    // bonusConfig format: { eventId: 'highest_rank' | 'none' }
+    // 'highest_rank': bonus = true for highest rank number in this event, false for others
+    // 'none': bonus = false for all winners in this event
+    // Default: 'highest_rank' if not specified
+    const eventBonusMode = bonusConfig[eventId] || bonusConfig[String(eventId)] || 'highest_rank';
+    const eventHighestRankValue = eventHighestRank[eventId] || 0;
+    
+    let isBonus = false;
+    if (eventBonusMode === 'highest_rank') {
+      // Bonus = true if rank is the highest number for this event
+      isBonus = (prizeRank === eventHighestRankValue);
+    } else if (eventBonusMode === 'none') {
+      // Bonus = false for all winners in this event
+      isBonus = false;
+    } else {
+      // Default to highest_rank behavior
+      isBonus = (prizeRank === eventHighestRankValue);
+    }
     
     // Find available coupon
     const couponKey = `${eventId}_${prizeAmount}`;
@@ -334,12 +371,14 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
   
   return {
     data: outputData,
+    badgeWinners: badgeWinners, // Include badge winners for badge CSV generation
     stats: {
       totalWinners: outputData.length,
       totalWinnersProcessed: winners.length,
       skippedWinners: skippedCount,
       skippedNoPrizeInfo: skippedNoPrizeInfo,
       skippedBadgeTshirt: skippedBadgeTshirt,
+      badgeWinnersCount: badgeWinners.length,
       couponsAssigned: usedCoupons.size,
       couponsNotFound: errors.filter(e => e.includes('No available coupon')).length,
       eventStats: eventStats, // Add event-wise statistics
@@ -348,5 +387,96 @@ function mergeExcelFiles(winnerContent, prizesContent, couponsContent) {
   };
 }
 
-module.exports = { mergeExcelFiles, writeCSV, mergeMultipleCSVFiles, convertDataToCSV };
+// Generate badge CSV file
+// badgeWinners: Array of {user_id, event_id, created_at, prize_id}
+// badgeConfig: Object with fields {cause_id, badge_id_in_progress, badge_id_achieved, category_id, parameter_completed}
+// Defaults: badge_type = "challenge", client_achievement_id = 1, badge_is_completed = true
+function generateBadgeCSV(badgeWinners, badgeConfig) {
+  if (!badgeWinners || badgeWinners.length === 0) {
+    return [];
+  }
+  
+  const defaultBadgeType = 'challenge';
+  const defaultClientAchievementId = '1';
+  const defaultBadgeIsCompleted = 'true';
+  
+  const badgeData = badgeWinners.map(badgeWinner => {
+    return {
+      user_id: badgeWinner.user_id,
+      cause_id: badgeConfig.cause_id || '',
+      badge_id_in_progress: badgeConfig.badge_id_in_progress || '',
+      badge_id_achieved: badgeConfig.badge_id_achieved || '',
+      category_id: badgeConfig.category_id || '',
+      parameter_completed: badgeConfig.parameter_completed || '',
+      achievement_time: badgeWinner.created_at || '',
+      badge_type: badgeConfig.badge_type || defaultBadgeType,
+      client_achievement_id: badgeConfig.client_achievement_id || defaultClientAchievementId,
+      badge_is_completed: badgeConfig.badge_is_completed || defaultBadgeIsCompleted
+    };
+  });
+  
+  return badgeData;
+}
+
+// Extract badge winners from winner and prize files only
+function extractBadgeWinners(winnerContent, prizesContent) {
+  console.log('🔵 extractBadgeWinners called');
+  console.log(`   Winner content length: ${winnerContent ? winnerContent.length : 0}`);
+  console.log(`   Prizes content length: ${prizesContent ? prizesContent.length : 0}`);
+  
+  // Parse files
+  const winners = parseCSV(winnerContent);
+  const prizes = parseCSV(prizesContent);
+  
+  console.log(`   Parsed winners: ${winners.length}`);
+  console.log(`   Parsed prizes: ${prizes.length}`);
+  
+  // Create prize lookup map to identify badge prizes
+  const prizeMap = {};
+  
+  prizes.forEach(prize => {
+    const prizeId = String(prize['id'] || prize['Id'] || prize['ID']).trim();
+    const prizeValue = String(prize['prize'] || prize['Prize']).trim();
+    const eventId = prize['event_id'] || prize['event id'] || prize['Event ID'] || prize['eventId'];
+    
+    // Check if prize value is "Badge" (case-insensitive)
+    const prizeValueLower = prizeValue.toLowerCase();
+    const isBadge = prizeValueLower === 'badge';
+    
+    // Store prize info including whether it's a badge
+    prizeMap[prizeId] = {
+      isBadge: isBadge,
+      eventId: eventId
+    };
+  });
+  
+  // Extract badge winners
+  const badgeWinners = [];
+  
+  winners.forEach((winner, index) => {
+    const eventId = winner['event_id'] || winner['event id'] || winner['Event ID'] || winner['eventId'] || winner['eventId'] || winner['event_id'];
+    const prizeId = winner['prize_id'] || winner['prize id'] || winner['Prize ID'] || winner['prizeId'] || winner['prize_id'];
+    const userId = winner['user_id'] || winner['user id'] || winner['User ID'] || winner['userId'] || winner['user_id'];
+    const createdAt = winner['created_at'] || winner['created at'] || winner['Created At'] || winner['createdAt'] || winner['created_at'];
+    
+    const prizeIdStr = String(prizeId).trim();
+    const prizeInfo = prizeMap[prizeIdStr];
+    
+    // If prize is a badge, add to badge winners
+    if (prizeInfo && prizeInfo.isBadge) {
+      badgeWinners.push({
+        user_id: userId,
+        event_id: eventId,
+        created_at: createdAt,
+        prize_id: prizeId
+      });
+    }
+  });
+  
+  console.log(`✅ Extracted ${badgeWinners.length} badge winners`);
+  
+  return badgeWinners;
+}
+
+module.exports = { mergeExcelFiles, writeCSV, mergeMultipleCSVFiles, convertDataToCSV, generateBadgeCSV, extractBadgeWinners };
 

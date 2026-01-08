@@ -14,6 +14,14 @@
         </header>
 
         <main>
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button type="button" class="tab-button active" data-tab="merge">Merge Coupons</button>
+                <button type="button" class="tab-button" data-tab="badge">Generate Badge CSV</button>
+            </div>
+
+            <!-- Merge Coupons Tab -->
+            <div id="mergeTab" class="tab-content active">
             <form id="mergeForm">
                 <div class="file-upload-section">
                     <div class="file-upload-box">
@@ -45,6 +53,23 @@
                         <input type="file" id="couponsFile" name="coupons" accept=".csv,.xlsx,.xls" multiple required>
                         <div class="file-name" id="couponsFileName">No files selected</div>
                     </div>
+                </div>
+
+                <!-- Bonus Configuration Section -->
+                <div class="bonus-config-section">
+                    <h3>🎯 Bonus Configuration (Optional)</h3>
+                    <p class="config-description">Configure bonus behavior for specific event IDs. Leave empty to use default (highest rank = bonus).</p>
+                    <div id="bonusConfigContainer">
+                        <div class="bonus-config-item">
+                            <input type="text" class="event-id-input" placeholder="Event ID" />
+                            <select class="bonus-mode-select">
+                                <option value="highest_rank">Bonus for Highest Rank</option>
+                                <option value="none">No Bonus (All False)</option>
+                            </select>
+                            <button type="button" class="remove-config-btn" onclick="removeBonusConfig(this)" style="display: none;">✕</button>
+                        </div>
+                    </div>
+                    <button type="button" class="add-config-btn" onclick="addBonusConfig()">+ Add Event Configuration</button>
                 </div>
 
                 <button type="submit" class="merge-button" id="mergeButton">
@@ -106,10 +131,252 @@
                 </div>
             </div>
 
+            <!-- Badge CSV Generation Section -->
+            <div id="badgeSection" class="badge-section" style="display: none;">
+                <div class="badge-box">
+                    <h2>🎖️ Generate Badge CSV File</h2>
+                    <p class="badge-description">Found <span id="badgeWinnersCount">0</span> badge winner(s). Configure the badge details below to generate the badge CSV file.</p>
+                    
+                    <form id="badgeForm">
+                        <div class="badge-config-grid">
+                            <div class="badge-input-group">
+                                <label for="cause_id">Cause ID</label>
+                                <input type="text" id="cause_id" name="cause_id" placeholder="Enter cause ID (optional)" />
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="badge_id_in_progress">Badge ID In Progress *</label>
+                                <input type="text" id="badge_id_in_progress" name="badge_id_in_progress" required placeholder="Enter badge ID in progress" />
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="badge_id_achieved">Badge ID Achieved *</label>
+                                <input type="text" id="badge_id_achieved" name="badge_id_achieved" required placeholder="Enter badge ID achieved" />
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="category_id">Category ID</label>
+                                <input type="text" id="category_id" name="category_id" placeholder="Enter category ID (optional)" />
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="parameter_completed">Parameter Completed *</label>
+                                <input type="text" id="parameter_completed" name="parameter_completed" required placeholder="Enter parameter completed" />
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="badge_type">Badge Type</label>
+                                <input type="text" id="badge_type" name="badge_type" value="challenge" placeholder="challenge (default)" />
+                                <small>Default: challenge</small>
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="client_achievement_id">Client Achievement ID</label>
+                                <input type="text" id="client_achievement_id" name="client_achievement_id" value="1" placeholder="1 (default)" />
+                                <small>Default: 1</small>
+                            </div>
+                            
+                            <div class="badge-input-group">
+                                <label for="badge_is_completed">Badge Is Completed</label>
+                                <select id="badge_is_completed" name="badge_is_completed">
+                                    <option value="true" selected>True</option>
+                                    <option value="false">False</option>
+                                </select>
+                                <small>Default: true</small>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="generate-badge-button" id="generateBadgeButton">
+                            <span class="button-text">Generate Badge CSV</span>
+                            <span class="button-loader" id="badgeButtonLoader" style="display: none;">⏳ Generating...</span>
+                        </button>
+                    </form>
+                    
+                    <div id="badgeResults" class="badge-results" style="display: none;">
+                        <div class="badge-success-box">
+                            <h3>✅ Badge CSV Generated Successfully!</h3>
+                            <p>Badge CSV file has been generated for <span id="badgeGeneratedCount">0</span> badge winner(s).</p>
+                            <a href="#" id="badgeDownloadLink" class="download-button">📥 Download Badge CSV File</a>
+                        </div>
+                    </div>
+                    
+                    <div id="badgeError" class="badge-error-box" style="display: none;">
+                        <h3>❌ Error</h3>
+                        <p id="badgeErrorMessage"></p>
+                    </div>
+                </div>
+            </div>
+
             <div id="error" class="error-section" style="display: none;">
                 <div class="error-box">
                     <h2>❌ Error</h2>
                     <p id="errorMessage"></p>
+                </div>
+            </div>
+            </div>
+
+            <!-- Generate Badge CSV Tab -->
+            <div id="badgeTab" class="tab-content" style="display: none;">
+                <form id="badgeGenerationForm">
+                    <div class="file-upload-section">
+                        <div class="file-upload-box">
+                            <label for="badgeWinnerFile" class="file-label">
+                                <span class="file-icon">🏆</span>
+                                <span class="file-title">Winner File(s)</span>
+                                <span class="file-subtitle">Select one or more winner CSV files</span>
+                            </label>
+                            <input type="file" id="badgeWinnerFile" name="winner" accept=".csv,.xlsx,.xls" multiple required>
+                            <div class="file-name" id="badgeWinnerFileName">No files selected</div>
+                        </div>
+
+                        <div class="file-upload-box">
+                            <label for="badgePrizesFile" class="file-label">
+                                <span class="file-icon">🎁</span>
+                                <span class="file-title">Prizes File(s)</span>
+                                <span class="file-subtitle">Select one or more prizes CSV files</span>
+                            </label>
+                            <input type="file" id="badgePrizesFile" name="prizes" accept=".csv,.xlsx,.xls" multiple required>
+                            <div class="file-name" id="badgePrizesFileName">No files selected</div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="extract-badge-button" id="extractBadgeButton">
+                        <span class="button-text">Extract Badge Winners</span>
+                        <span class="button-loader" id="extractBadgeLoader" style="display: none;">⏳ Processing...</span>
+                    </button>
+                </form>
+
+                <!-- Badge Configuration Section (shown after extraction) -->
+                <div id="badgeConfigSection" class="badge-section" style="display: none;">
+                    <div class="badge-box">
+                        <h2>🎖️ Configure Badge Details</h2>
+                        <p class="badge-description">Found <span id="standaloneBadgeWinnersCount">0</span> badge winner(s). Configure the badge details below to generate the badge CSV file.</p>
+                        
+                        <form id="standaloneBadgeForm">
+                            <div class="badge-config-grid">
+                                <div class="badge-input-group">
+                                    <label for="standalone_cause_id">Cause ID</label>
+                                    <input type="text" id="standalone_cause_id" name="cause_id" placeholder="Enter cause ID (optional)" />
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_badge_id_in_progress">Badge ID In Progress *</label>
+                                    <input type="text" id="standalone_badge_id_in_progress" name="badge_id_in_progress" required placeholder="Enter badge ID in progress" />
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_badge_id_achieved">Badge ID Achieved *</label>
+                                    <input type="text" id="standalone_badge_id_achieved" name="badge_id_achieved" required placeholder="Enter badge ID achieved" />
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_category_id">Category ID</label>
+                                    <input type="text" id="standalone_category_id" name="category_id" placeholder="Enter category ID (optional)" />
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_parameter_completed">Parameter Completed *</label>
+                                    <input type="text" id="standalone_parameter_completed" name="parameter_completed" required placeholder="Enter parameter completed" />
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_badge_type">Badge Type</label>
+                                    <input type="text" id="standalone_badge_type" name="badge_type" value="challenge" placeholder="challenge (default)" />
+                                    <small>Default: challenge</small>
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_client_achievement_id">Client Achievement ID</label>
+                                    <input type="text" id="standalone_client_achievement_id" name="client_achievement_id" value="1" placeholder="1 (default)" />
+                                    <small>Default: 1</small>
+                                </div>
+                                
+                                <div class="badge-input-group">
+                                    <label for="standalone_badge_is_completed">Badge Is Completed</label>
+                                    <select id="standalone_badge_is_completed" name="badge_is_completed">
+                                        <option value="true" selected>True</option>
+                                        <option value="false">False</option>
+                                    </select>
+                                    <small>Default: true</small>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="generate-badge-button" id="standaloneGenerateBadgeButton">
+                                <span class="button-text">Generate Badge CSV</span>
+                                <span class="button-loader" id="standaloneBadgeButtonLoader" style="display: none;">⏳ Generating...</span>
+                            </button>
+                        </form>
+                        
+                        <div id="standaloneBadgeResults" class="badge-results" style="display: none;">
+                            <div class="badge-success-box">
+                                <h3>✅ Badge CSV Generated Successfully!</h3>
+                                <p>Badge CSV file has been generated for <span id="standaloneBadgeGeneratedCount">0</span> badge winner(s).</p>
+                                <div class="badge-actions">
+                                    <a href="#" id="standaloneBadgeDownloadLink" class="download-button">📥 Download Badge CSV File</a>
+                                    <button type="button" class="notification-button" id="sendNotificationButton">
+                                        <span class="button-text">📬 Send Notifications to Badge Achievers</span>
+                                        <span class="button-loader" id="notificationLoader" style="display: none;">⏳ Sending...</span>
+                                    </button>
+                                </div>
+                                <div id="notificationResults" class="notification-results" style="display: none;">
+                                    <div class="notification-success" id="notificationSuccess" style="display: none;">
+                                        <p>✅ Notifications sent successfully to <span id="notificationCount">0</span> badge achiever(s)!</p>
+                                    </div>
+                                    <div class="notification-error" id="notificationError" style="display: none;">
+                                        <p>❌ <span id="notificationErrorMessage"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="standaloneBadgeError" class="badge-error-box" style="display: none;">
+                            <h3>❌ Error</h3>
+                            <p id="standaloneBadgeErrorMessage"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="badgeExtractError" class="error-section" style="display: none;">
+                    <div class="error-box">
+                        <h2>❌ Error</h2>
+                        <p id="badgeExtractErrorMessage"></p>
+                    </div>
+                </div>
+
+                <!-- Standalone Notification Section -->
+                <div class="standalone-notification-section">
+                    <div class="notification-box">
+                        <h2>📬 Send Notifications (Standalone)</h2>
+                        <p class="notification-description">Upload a badge CSV file to send notifications to badge achievers.</p>
+                        
+                        <form id="standaloneNotificationForm">
+                            <div class="file-upload-section">
+                                <div class="file-upload-box">
+                                    <label for="notificationBadgeCsvFile" class="file-label">
+                                        <span class="file-icon">📄</span>
+                                        <span class="file-title">Badge CSV File</span>
+                                        <span class="file-subtitle">Select the badge CSV file with user_ids</span>
+                                    </label>
+                                    <input type="file" id="notificationBadgeCsvFile" name="badgeCsv" accept=".csv" required>
+                                    <div class="file-name" id="notificationBadgeCsvFileName">No file selected</div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="send-notification-button" id="standaloneSendNotificationButton">
+                                <span class="button-text">📬 Send Notifications</span>
+                                <span class="button-loader" id="standaloneNotificationLoader" style="display: none;">⏳ Sending...</span>
+                            </button>
+                        </form>
+
+                        <div id="standaloneNotificationResults" class="notification-results" style="display: none;">
+                            <div class="notification-success" id="standaloneNotificationSuccess" style="display: none;">
+                                <p>✅ Notifications sent successfully to <span id="standaloneNotificationCount">0</span> badge achiever(s)!</p>
+                            </div>
+                            <div class="notification-error" id="standaloneNotificationError" style="display: none;">
+                                <p>❌ <span id="standaloneNotificationErrorMessage"></span></p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>

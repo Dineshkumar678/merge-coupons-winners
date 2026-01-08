@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { mergeExcelFiles, writeCSV, mergeMultipleCSVFiles, convertDataToCSV } = require('./mergeLogic');
+const { mergeExcelFiles, writeCSV, mergeMultipleCSVFiles, convertDataToCSV, generateBadgeCSV, extractBadgeWinners } = require('./mergeLogic');
 const cors = require('cors');
 
 const app = express();
@@ -57,6 +57,7 @@ app.post('/api/merge', upload.fields([
   { name: 'coupons', maxCount: 20 }  // Allow up to 20 coupon files
 ]), async (req, res) => {
   try {
+    // Multer puts text fields in req.body automatically
     // Check if all required files are uploaded
     if (!req.files || !req.files.winner || req.files.winner.length === 0 || 
         !req.files.prizes || req.files.prizes.length === 0 || 
@@ -128,13 +129,37 @@ app.post('/api/merge', upload.fields([
       throw new Error('Failed to convert coupon data to CSV format');
     }
 
+    // Get bonus configuration from request (optional)
+    // Format: { "eventId": "highest_rank" | "none" }
+    // Example: { "123": "highest_rank", "456": "none" }
+    let bonusConfig = {};
+    if (req.body && req.body.bonusConfig) {
+        // If sent as JSON string in FormData, parse it
+        if (typeof req.body.bonusConfig === 'string') {
+            try {
+                bonusConfig = JSON.parse(req.body.bonusConfig);
+            } catch (e) {
+                console.warn('⚠️ Failed to parse bonusConfig JSON:', e.message);
+                bonusConfig = {};
+            }
+        } else if (typeof req.body.bonusConfig === 'object') {
+            // Already an object
+            bonusConfig = req.body.bonusConfig;
+        }
+    }
+    if (Object.keys(bonusConfig).length > 0) {
+        console.log(`🎯 Bonus configuration:`, bonusConfig);
+    } else {
+        console.log(`🎯 No bonus configuration provided, using default (highest_rank for all events)`);
+    }
+    
     // Perform merge
     console.log(`🔄 Starting merge process...`);
     console.log(`   Sample winner CSV (first 200 chars): ${winnerCSV.substring(0, 200)}`);
     console.log(`   Sample prizes CSV (first 200 chars): ${prizesCSV.substring(0, 200)}`);
     console.log(`   Sample coupons CSV (first 200 chars): ${couponsCSV.substring(0, 200)}`);
     
-    const result = mergeExcelFiles(winnerCSV, prizesCSV, couponsCSV);
+    const result = mergeExcelFiles(winnerCSV, prizesCSV, couponsCSV, bonusConfig);
     console.log(`✅ Merge complete: ${result.data.length} output rows`);
     
     if (result.stats) {
@@ -189,7 +214,10 @@ app.post('/api/merge', upload.fields([
         couponsFilesCount: couponsFiles.length
       },
       filename: outputFilename,
-      downloadUrl: `/api/download/${outputFilename}`
+      downloadUrl: `/api/download/${outputFilename}`,
+      badgeWinnersCount: result.badgeWinners ? result.badgeWinners.length : 0,
+      hasBadgeWinners: result.badgeWinners && result.badgeWinners.length > 0,
+      badgeWinners: result.badgeWinners || [] // Include badge winners for badge CSV generation
     });
 
   } catch (error) {
@@ -215,6 +243,138 @@ app.get('/api/download/:filename', (req, res) => {
     });
   } else {
     res.status(404).json({ error: 'File not found' });
+  }
+});
+
+// Extract badge winners endpoint
+app.post('/api/extract-badge-winners', upload.fields([
+  { name: 'winner', maxCount: 20 },
+  { name: 'prizes', maxCount: 20 }
+]), async (req, res) => {
+  try {
+    // Check if required files are uploaded
+    if (!req.files || !req.files.winner || req.files.winner.length === 0 || 
+        !req.files.prizes || req.files.prizes.length === 0) {
+      return res.status(400).json({ 
+        error: 'Please upload at least one winner file and one prizes file' 
+      });
+    }
+
+    const winnerFiles = Array.isArray(req.files.winner) ? req.files.winner : [req.files.winner];
+    const prizesFiles = Array.isArray(req.files.prizes) ? req.files.prizes : [req.files.prizes];
+
+    // Read and merge all winner files
+    const winnerContents = winnerFiles.map(file => fs.readFileSync(file.path, 'utf-8'));
+    const mergedWinnerContent = mergeMultipleCSVFiles(winnerContents);
+    
+    // Read and merge all prize files
+    const prizesContents = prizesFiles.map(file => fs.readFileSync(file.path, 'utf-8'));
+    const mergedPrizesContent = mergeMultipleCSVFiles(prizesContents);
+    
+    // Convert merged data back to CSV string format
+    const winnerCSV = convertDataToCSV(mergedWinnerContent);
+    const prizesCSV = convertDataToCSV(mergedPrizesContent);
+    
+    // Validate CSV strings
+    if (!winnerCSV || winnerCSV.trim().length === 0) {
+      throw new Error('Failed to convert winner data to CSV format');
+    }
+    if (!prizesCSV || prizesCSV.trim().length === 0) {
+      throw new Error('Failed to convert prize data to CSV format');
+    }
+
+    // Extract badge winners
+    console.log(`🔄 Extracting badge winners...`);
+    const badgeWinners = extractBadgeWinners(winnerCSV, prizesCSV);
+    console.log(`✅ Extracted ${badgeWinners.length} badge winners`);
+
+    // Clean up uploaded files
+    winnerFiles.forEach(file => fs.unlinkSync(file.path));
+    prizesFiles.forEach(file => fs.unlinkSync(file.path));
+
+    // Send response
+    res.json({
+      success: true,
+      message: 'Badge winners extracted successfully!',
+      badgeWinners: badgeWinners,
+      badgeWinnersCount: badgeWinners.length
+    });
+
+  } catch (error) {
+    console.error('Extract badge winners error:', error);
+    res.status(500).json({ 
+      error: 'Error extracting badge winners', 
+      details: error.message 
+    });
+  }
+});
+
+// Badge CSV generation endpoint
+app.post('/api/generate-badge-csv', async (req, res) => {
+  try {
+    const { badgeWinners, badgeConfig } = req.body;
+    
+    if (!badgeWinners || !Array.isArray(badgeWinners) || badgeWinners.length === 0) {
+      return res.status(400).json({ 
+        error: 'No badge winners provided' 
+      });
+    }
+    
+    if (!badgeConfig) {
+      return res.status(400).json({ 
+        error: 'Badge configuration is required' 
+      });
+    }
+    
+    console.log(`🎖️ Generating badge CSV for ${badgeWinners.length} badge winners...`);
+    console.log(`   Badge config:`, badgeConfig);
+    
+    // Generate badge CSV data
+    const badgeData = generateBadgeCSV(badgeWinners, badgeConfig);
+    
+    if (!badgeData || badgeData.length === 0) {
+      throw new Error('Failed to generate badge data');
+    }
+    
+    // Generate output file
+    const outputDir = path.join(__dirname, 'outputs');
+    if (!fs.existsSync(outputDir)) {
+      fs.mkdirSync(outputDir, { recursive: true });
+    }
+    
+    const outputFilename = `badge_output_${Date.now()}.csv`;
+    const outputPath = path.join(outputDir, outputFilename);
+    
+    // Write output file
+    console.log(`💾 Writing badge CSV file to: ${outputPath}`);
+    try {
+      writeCSV(badgeData, outputPath);
+      console.log(`✅ Badge CSV file written successfully`);
+    } catch (writeError) {
+      console.error('❌ Error in writeCSV:', writeError);
+      throw new Error(`Failed to write badge CSV file: ${writeError.message}`);
+    }
+    
+    // Verify file was created
+    if (!fs.existsSync(outputPath)) {
+      throw new Error(`Badge CSV file was not created at: ${outputPath}`);
+    }
+    
+    // Send response
+    res.json({
+      success: true,
+      message: 'Badge CSV generated successfully!',
+      filename: outputFilename,
+      downloadUrl: `/api/download/${outputFilename}`,
+      badgeCount: badgeData.length
+    });
+    
+  } catch (error) {
+    console.error('Badge CSV generation error:', error);
+    res.status(500).json({ 
+      error: 'Error generating badge CSV', 
+      details: error.message 
+    });
   }
 });
 

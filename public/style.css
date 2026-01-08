@@ -40,6 +40,69 @@ main {
     box-shadow: 0 20px 60px rgba(0,0,0,0.3);
 }
 
+/* Tab Navigation Styles */
+.tab-navigation {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.tab-button {
+    padding: 12px 24px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: -2px;
+}
+
+.tab-button:hover {
+    color: #667eea;
+}
+
+.tab-button.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.extract-badge-button {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(243, 156, 18, 0.4);
+    margin-top: 20px;
+}
+
+.extract-badge-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(243, 156, 18, 0.6);
+}
+
+.extract-badge-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
 .file-upload-section {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -104,6 +167,100 @@ main {
     padding: 5px;
     background: white;
     border-radius: 5px;
+}
+
+.bonus-config-section {
+    margin: 30px 0;
+    padding: 20px;
+    background: #f8f9ff;
+    border-radius: 12px;
+    border: 2px solid #e0e4ff;
+}
+
+.bonus-config-section h3 {
+    color: #667eea;
+    margin-bottom: 10px;
+    font-size: 1.2rem;
+}
+
+.config-description {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+#bonusConfigContainer {
+    margin-bottom: 15px;
+}
+
+.bonus-config-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+}
+
+.bonus-config-item .event-id-input {
+    flex: 1;
+    padding: 10px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+}
+
+.bonus-config-item .event-id-input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.bonus-config-item .bonus-mode-select {
+    flex: 2;
+    padding: 10px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    background: white;
+    cursor: pointer;
+    transition: border-color 0.3s ease;
+}
+
+.bonus-config-item .bonus-mode-select:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.remove-config-btn {
+    padding: 10px 15px;
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.3s ease;
+    flex-shrink: 0;
+}
+
+.remove-config-btn:hover {
+    background: #c0392b;
+}
+
+.add-config-btn {
+    padding: 10px 20px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: background 0.3s ease;
+}
+
+.add-config-btn:hover {
+    background: #5568d3;
 }
 
 .merge-button {
@@ -262,6 +419,271 @@ main {
     line-height: 1.6;
 }
 
+/* Badge Section Styles */
+.badge-section {
+    margin-top: 30px;
+    animation: fadeIn 0.5s ease;
+}
+
+.badge-box {
+    background: #f8f9ff;
+    border-radius: 15px;
+    padding: 30px;
+    border-left: 5px solid #f39c12;
+}
+
+.badge-box h2 {
+    color: #f39c12;
+    margin-bottom: 15px;
+    font-size: 1.8rem;
+}
+
+.badge-description {
+    color: #666;
+    font-size: 1rem;
+    margin-bottom: 25px;
+    line-height: 1.6;
+}
+
+.badge-description span {
+    font-weight: 600;
+    color: #f39c12;
+}
+
+.badge-config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.badge-input-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.badge-input-group label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+}
+
+.badge-input-group input,
+.badge-input-group select {
+    padding: 12px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+    font-family: inherit;
+}
+
+.badge-input-group input:focus,
+.badge-input-group select:focus {
+    outline: none;
+    border-color: #f39c12;
+}
+
+.badge-input-group small {
+    margin-top: 5px;
+    color: #666;
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+.generate-badge-button {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(243, 156, 18, 0.4);
+}
+
+.generate-badge-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(243, 156, 18, 0.6);
+}
+
+.generate-badge-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.badge-results {
+    margin-top: 25px;
+    animation: fadeIn 0.5s ease;
+}
+
+.badge-success-box {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    border-left: 4px solid #27ae60;
+}
+
+.badge-success-box h3 {
+    color: #27ae60;
+    margin-bottom: 10px;
+    font-size: 1.3rem;
+}
+
+.badge-success-box p {
+    color: #666;
+    margin-bottom: 15px;
+    line-height: 1.6;
+}
+
+.badge-success-box span {
+    font-weight: 600;
+    color: #27ae60;
+}
+
+.badge-error-box {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    border-left: 4px solid #e74c3c;
+    margin-top: 20px;
+}
+
+.badge-error-box h3 {
+    color: #e74c3c;
+    margin-bottom: 10px;
+    font-size: 1.3rem;
+}
+
+.badge-error-box p {
+    color: #e74c3c;
+    line-height: 1.6;
+}
+
+.badge-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.notification-button {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(39, 174, 96, 0.4);
+}
+
+.notification-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(39, 174, 96, 0.6);
+}
+
+.notification-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.notification-results {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 8px;
+    animation: fadeIn 0.5s ease;
+}
+
+.notification-success {
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    border-radius: 8px;
+    padding: 15px;
+    color: #155724;
+}
+
+.notification-success p {
+    margin: 0;
+    font-weight: 500;
+}
+
+.notification-success span {
+    font-weight: 700;
+}
+
+.notification-error {
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 8px;
+    padding: 15px;
+    color: #721c24;
+}
+
+.notification-error p {
+    margin: 0;
+    font-weight: 500;
+}
+
+/* Standalone Notification Section */
+.standalone-notification-section {
+    margin-top: 40px;
+    animation: fadeIn 0.5s ease;
+}
+
+.notification-box {
+    background: #f8f9ff;
+    border-radius: 15px;
+    padding: 30px;
+    border-left: 5px solid #27ae60;
+}
+
+.notification-box h2 {
+    color: #27ae60;
+    margin-bottom: 15px;
+    font-size: 1.8rem;
+}
+
+.notification-description {
+    color: #666;
+    font-size: 1rem;
+    margin-bottom: 25px;
+    line-height: 1.6;
+}
+
+.send-notification-button {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(39, 174, 96, 0.4);
+    margin-top: 20px;
+}
+
+.send-notification-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(39, 174, 96, 0.6);
+}
+
+.send-notification-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
 @media (max-width: 768px) {
     header h1 {
         font-size: 2rem;
@@ -272,6 +694,10 @@ main {
     }
     
     .file-upload-section {
+        grid-template-columns: 1fr;
+    }
+    
+    .badge-config-grid {
         grid-template-columns: 1fr;
     }
 }
